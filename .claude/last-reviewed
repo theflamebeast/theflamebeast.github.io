@@ -16,7 +16,8 @@
 # (This header deliberately does not start with the marker, so the grep that
 # collects those blocks does not match the instructions describing them.)
 #
-43e9445
+e20f613
+# 2026-12-24 Codex: the repo standard and the November llms.txt and structured data commits. 2 findings, real, fixed and re-reviewed. Claude agent on ci.yml: none.
 # 2026-11-21: Codex (gpt-6.1-sol, medium) reviewed 5620f21..43e9445 (download figures rounded like
 # Modrinth), run by Claude before pushing. No findings.
 # 2026-11-21: Codex (gpt-6.1-sol, medium) reviewed 3ad433e..5620f21 (the About portrait), run by Claude
