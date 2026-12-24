@@ -5,6 +5,8 @@ const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1440, height:
 export default defineConfig({
   testDir: 'tests/e2e',
   forbidOnly: !!process.env.CI,
+  // Each page renders WebGL in software; more pages at once starve each other and time out.
+  workers: 2,
   reporter: process.env.CI ? 'github' : 'list',
   use: { baseURL: 'http://localhost:4321' },
   projects: [

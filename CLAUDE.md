@@ -21,7 +21,7 @@ Everything committed is world-readable, and anything on `main` is live within a 
   comes here. `tests/e2e/guards.spec.ts` scans every built file for phone-shaped strings, the old
   brand, gaming links, third-party font hosts and the interpunct.
 
-## Tech stack
+## Decisions
 
 - **Astro 7.4.2**, static output. Needs **Node >= 22.23.4** (`.nvmrc`).
 - **TypeScript 6.0.3**, not 7: `@astrojs/check` 0.9.12 accepts only TS 5 or 6.
@@ -31,7 +31,7 @@ Everything committed is world-readable, and anything on `main` is live within a 
 - Every pin is exact and was the newest release at least two weeks old when chosen. The plan's
   Global Constraints record why each was picked.
 
-## Architecture non-negotiables
+Non-negotiable:
 
 - **Static output only.** No server, no runtime API calls (the Modrinth download count is fetched at
   build time, with a fallback).
@@ -45,27 +45,7 @@ Everything committed is world-readable, and anything on `main` is live within a 
   `npm run build` with `featured projects need a cover`). Pages and components read it only through
   `loadProjects()` (`src/lib/projects.ts`), which also fetches the download count once per build.
 
-## Layout
-
-The full map, file by file, is in **`docs/INTERNALS.md`**; read a module's row before changing it.
-
-```
-src/pages/          index, work/[slug] case studies, 404, llms.txt, sitemap.xml, robots.txt (built from site.ts + loadProjects())
-src/content/        the projects collection; schema.ts is testable without Astro
-src/data/site.ts    name, links, education, skills, certs
-src/lib/            projects, modrinth, format, clock, links, transitions
-src/ink/            the WebGL2 fluid simulation behind the hero
-src/motion/         every scroll, hover and navigation effect, all started from one onPage in Base.astro
-src/components/     one .astro file per section or widget; motion hooks are data-* attributes only
-src/layouts/        Base.astro, every page's shell
-src/styles/         tokens.css (the only colour, type and spacing values) and global.css
-src/assets/         images, only ever written by scripts/import-image.mjs or capture-stills.mjs
-public/             favicon, og.png, the Stashout clip
-scripts/            vitest.mjs, import-image.mjs, capture-stills.mjs, shots.mjs
-tests/unit/         Vitest
-tests/e2e/          Playwright: *.spec.ts desktop, *.phone.spec.ts phone, *.reduced.spec.ts reduced motion
-.github/workflows/deploy.yml   CI on every push and every Monday; deploys only from main; no retries, on purpose
-```
+The map, file by file, is in **`docs/INTERNALS.md`**; read a module's row before changing it.
 
 `tests/unit/tokens.test.ts` fails on a colour literal outside `tokens.css`; `theme-color` in `Base.astro` must equal
 `--bg`.
@@ -135,6 +115,8 @@ Each one happened; the full stories are in `docs/INTERNALS.md`.
   switch to Lenis's `anchors` option.
 - **While the dots are up the real hero name is transparent**, so a blank dot canvas means no name at all (live for
   a day once). Look at the hero in a screenshot after any change to `dots.ts`.
+- **Playwright stays at 2 workers.** Each page renders WebGL in software, so more at once starve each other: at 8, a
+  different 2 to 7 tests timed out on every run.
 - **Playwright waits forever on a 404 home page**: a 60 s timeout can mean the build has no `/`.
 
 ## Workflow
@@ -149,33 +131,21 @@ Each one happened; the full stories are in `docs/INTERNALS.md`.
 | `npm test` | Vitest unit tests, through `scripts/vitest.mjs` (see Danger zones); pass a file path to run one |
 | `npm run build` | static build into `dist/` |
 | `npm run e2e` | Playwright against `npm run preview` on `:4321`; needs a fresh `dist/` and `npx playwright install chromium` once |
-| `npm run verify` | all four above, in order |
+| `npm run verify` | all four above, in order: everything a change must pass; CI runs the same |
 | `node scripts/shots.mjs` | the visual gate: 14 screenshots in `shots/` (build first) |
 | `CHROME_PATH=<playwright's chromium> npx -y lighthouse@13.6.0 http://localhost:4321/ --form-factor=mobile --only-categories=performance,accessibility --output=json --output-path=shots/lh.json --chrome-flags="--headless=new"` | the Lighthouse gate, against `npm run preview`; repeat for `/work/stashout/`. Not a dependency: `npx` fetches it |
 
 ### Done-checklist gates
 
-**Typecheck, Unit, Build, E2E**, plus **Visual** (`node scripts/shots.mjs`, every shot looked at)
+**Verify** (typecheck, unit, build, e2e), plus **Visual** (`node scripts/shots.mjs`, every shot looked at)
 and **Lighthouse** (mobile; accessibility at least 95 everywhere, performance at least 90 on the case
 studies) for a change to what a page looks like or loads, then the standard tail: Review, Committed,
-Pushed, CI (the `deploy` workflow run for that commit), and **Live** (the site returns 200).
+Pushed, CI (both jobs of that commit's run; `ci.yml` also publishes the site, so there is no separate deploy workflow), and **Live** (the site returns 200).
 
 Lighthouse on `/` is the exception to 90: headless Chrome renders the ink in software GL (home last scored 76, the
 case studies 97 to 100). Judge home by the ink-off number and the audits, not the headline.
 
-```
-✅ Typecheck — npm run check, 0 errors
-✅ Unit — npm test, 69 passed
-✅ Build — npm run build, 4 pages
-✅ E2E — npm run e2e, 124 passed (after round 4)
-✅ Visual — node scripts/shots.mjs, 14 shots looked at
-✅ Lighthouse — mobile: /work/stashout 97 performance, 100 accessibility
-✅ Review — Codex review --base <marker>, no findings; marker advanced
-✅ Committed — <sha>
-✅ Pushed — origin/main
-✅ CI — deploy workflow, build job success
-✅ Live — https://theflamebeast.github.io/ returns 200
-```
+**Skills for the line-up here:** `verify`.
 
 ### Review
 
@@ -186,6 +156,6 @@ The gate itself is `# The review gate` in `~/.claude/CLAUDE.md`. Local facts:
   four runs); the `# OPEN:` blocks are findings not yet fixed.
 - The areas to look hardest at are `src/ink`, `src/motion`, `src/content` and `.github/workflows`.
   High stakes here, for the extra Claude reviewer: anything that can put a phone number, a secret or
-  a private project on the public site, and the deploy workflow's permissions.
+  a private project on the public site, and the `deploy` job's permissions in `ci.yml`.
 - Branch `main`, committed straight to it (the `redesign` branch was fast-forwarded into `main` at
   the cutover; nothing triggers on it any more). A push to `main` deploys once the build job passes.

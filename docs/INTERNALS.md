@@ -31,7 +31,7 @@ changing a module, and the matching bug before changing a rule.
 | `scripts/` | `vitest.mjs` (drive-letter launcher), `import-image.mjs` + `media-rules.mjs` (guarded image import), `capture-stills.mjs` (rewrites `ink-still.webp` and `og.png` from a fresh build: `npm run build && node scripts/capture-stills.mjs --seed N`, then look at both), `shots.mjs` (`npm run build && node scripts/shots.mjs`: full-page screenshots of every page at 1440 and 390, with and without reduced motion, plus the open Work picker, 14 files in the gitignored `shots/`; look at every one) |
 | `tests/unit/` | Vitest |
 | `tests/e2e/` | Playwright: `*.spec.ts` desktop, `*.phone.spec.ts` phone, `*.reduced.spec.ts` reduced motion |
-| `.github/workflows/deploy.yml` | CI on every push to `main`, and every Monday to refresh the download figure; deploys to Pages only from `main`. Only the deploy job holds `pages` and `id-token` write; CI has no retries, on purpose (a retry would have hidden the skipped-transition `AbortError`) |
+| `.github/workflows/ci.yml` | CI on every push to `main` that changes more than docs, and every Monday to refresh the download figure; deploys to Pages only from `main`. Only the deploy job holds `pages` and `id-token` write; CI has no retries, on purpose (a retry would have hidden the skipped-transition `AbortError`) |
 | `docs/superpowers/` | the design, the plan, and the approved ink prototype |
 
 ## Danger zones

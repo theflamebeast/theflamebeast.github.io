@@ -1,8 +1,12 @@
-name: deploy
+name: CI
 
 on:
   push:
     branches: [main]
+    # Not "**.md": the project pages are Markdown.
+    paths-ignore: ["*.md", "docs/**", ".claude/**"]
+  pull_request:
+    paths-ignore: ["*.md", "docs/**", ".claude/**"]
   workflow_dispatch:
   schedule:
     - cron: '23 10 * * 1'
@@ -10,13 +14,16 @@ on:
 permissions:
   contents: read
 
+# Pull requests get their own group, so one never holds up a deploy. Runs are
+# never cancelled: a run on main may be half way through publishing.
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build:
+  verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -24,19 +31,17 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run check
-      - run: npm test
       - run: npx playwright install --with-deps chromium
-      - run: npm run build
-      - run: npm run e2e
+      - run: npm run verify
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
   deploy:
-    needs: build
+    needs: verify
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write
