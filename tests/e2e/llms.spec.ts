@@ -22,6 +22,12 @@ test('every case-study link in /llms.txt resolves, and nothing links to a privat
     const path = new URL(url).pathname;
     expect((await request.get(path)).status(), path).toBe(200);
   }
+  const elsewhere = [...text.matchAll(/\]\(([^)\s]*)\)/g)].map((m) => m[1]).filter((url) => !own.includes(url));
+  expect(elsewhere.sort()).toEqual([
+    'https://github.com/theflamebeast',
+    'https://modrinth.com/mod/server-insight',
+    'https://www.linkedin.com/in/anishgupta25',
+  ]);
   // Control: the same check fails for an address that does not exist.
   expect((await request.get('/work/not-a-project/')).status()).toBe(404);
 });

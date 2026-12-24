@@ -21,7 +21,7 @@ const person = {
   name: SITE.name,
   url: `${SITE.url}/`,
   jobTitle: SITE.role,
-  alumniOf: EDUCATION.school,
+  affiliation: { '@type': 'CollegeOrUniversity', name: EDUCATION.school },
   sameAs: [SITE.links.github, SITE.links.linkedin],
 };
 ---

@@ -110,3 +110,11 @@ test('no request leaves localhost', async ({ page }) => {
   await page.waitForLoadState('networkidle');
   expect([...hosts]).toEqual(['localhost']);
 });
+
+test('the structured data says current student, not alumnus', async ({ page }) => {
+  await page.goto('/');
+  const person = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? '');
+  expect(person.alumniOf).toBeUndefined();
+  expect(person.affiliation['@type']).toBe('CollegeOrUniversity');
+  expect(person.affiliation.name).toBeTruthy();
+});
